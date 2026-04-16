@@ -73,6 +73,7 @@ body{font-family:"STKaiti","KaiTi","楷体","PingFang SC","Microsoft YaHei",seri
 <button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('poem')">📜 古诗词默写</button>
 <button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('riji')">📖 日积月累</button>
 <button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('photo')">📷 拍照解题</button>
+<button class="btn btn-green" style="width:100%;margin-bottom:8px;" onclick="switchPage('import')">📸 导入听写</button>
 <button class="btn btn-red" style="width:100%;" onclick="switchPage('wrong')">❌ 错题本 (<span id="wrongCount">0</span>)</button>
 </div>
 </div>
@@ -129,6 +130,25 @@ body{font-family:"STKaiti","KaiTi","楷体","PingFang SC","Microsoft YaHei",seri
 </div>
 </div>
 
+<!-- 导入听写 -->
+<div class="page" id="page-import">
+<div class="top-bar"><h2>📸 导入听写</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div class="card" style="text-align:center;">
+<input type="file" id="importCamera" accept="image/*" style="display:none;" onchange="handleImport(this)">
+<div onclick="document.getElementById('importCamera').click()" style="border:2px dashed rgba(39,174,96,0.3);border-radius:14px;padding:24px;cursor:pointer;">
+<div style="font-size:36px;margin-bottom:6px;">📸</div>
+<div style="font-size:12px;color:var(--green);">拍摄听写内容</div>
+<div style="font-size:10px;color:var(--text2);margin-top:4px;">拍课本生字表、词语表或老师写的听写单</div>
+</div>
+<img id="importPreview" style="display:none;max-width:100%;border-radius:10px;margin-top:10px;">
+<div id="importAnalyzing" style="display:none;padding:16px;color:var(--pri);font-size:12px;"><div style="font-size:24px;">🔍</div>正在识别生字词...</div>
+<div id="importResult" style="display:none;text-align:left;margin-top:10px;"></div>
+</div>
+<div id="importSaved" style="margin-top:4px;">
+<div class="card"><div class="card-title">📋 已导入的词组</div><div id="importList"><div style="font-size:11px;color:var(--text2);text-align:center;">还没有导入内容</div></div></div>
+</div>
+</div>
+
 <!-- 错题本 -->
 <div class="page" id="page-wrong">
 <div class="top-bar"><h2>❌ 错题本</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
@@ -143,6 +163,7 @@ body{font-family:"STKaiti","KaiTi","楷体","PingFang SC","Microsoft YaHei",seri
 <div class="nav-item active" onclick="switchPage('home')"><div class="icon">🏠</div><div class="label">首页</div></div>
 <div class="nav-item" onclick="switchPage('pinyin')"><div class="icon">✏️</div><div class="label">拼音</div></div>
 <div class="nav-item" onclick="switchPage('poem')"><div class="icon">📜</div><div class="label">古诗</div></div>
+<div class="nav-item" onclick="switchPage('import')"><div class="icon">📸</div><div class="label">导入</div></div>
 <div class="nav-item" onclick="switchPage('photo')"><div class="icon">📷</div><div class="label">拍照</div></div>
 <div class="nav-item" onclick="switchPage('wrong')"><div class="icon">❌</div><div class="label">错题</div></div>
 </div>
@@ -226,6 +247,7 @@ function loadData(){try{return JSON.parse(localStorage.getItem('study_data'))||{
 appData=loadData();
 if(!appData.wrong)appData.wrong=[];
 if(!appData.stats)appData.stats={total:0,correct:0};
+if(!appData.customSets)appData.customSets=[];
 renderStats();renderWrongCount();initPinyinList();initPoemList();initRijiList();
 
 // ===== 页面切换 =====
@@ -233,10 +255,12 @@ function switchPage(name){
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
   var page=document.getElementById('page-'+name);if(page)page.classList.add('active');
-  var navs=document.querySelectorAll('.nav-item'),map={home:0,pinyin:1,poem:2,photo:3,wrong:4};
+  var navs=document.querySelectorAll('.nav-item'),map={home:0,pinyin:1,poem:2,import:3,photo:4,wrong:5};
   if(map[name]!==undefined&&navs[map[name]])navs[map[name]].classList.add('active');
   window.scrollTo(0,0);
   if(name==='wrong')renderWrongList();
+  if(name==='import')renderImportList();
+  if(name==='pinyin')initPinyinList();
   renderStats();renderWrongCount();
 }
 
@@ -257,6 +281,13 @@ function initPinyinList(){
   LESSONS.forEach(function(l){
     el.innerHTML+='<button class="unit-btn" onclick="startPinyin('+l.id+')"><div class="u-title">'+l.title+'</div><div class="u-sub">'+l.chars.length+'个生字</div></button>';
   });
+  // 显示自定义导入的词组
+  if(appData.customSets&&appData.customSets.length>0){
+    el.innerHTML+='<div style="margin:10px 0 6px;font-size:11px;color:var(--pri);font-weight:600;">📸 导入的听写内容</div>';
+    appData.customSets.forEach(function(s,i){
+      el.innerHTML+='<button class="unit-btn" onclick="startCustomPinyin('+i+')" style="border-color:rgba(39,174,96,0.3);"><div class="u-title" style="color:var(--green);">📸 '+s.name+'</div><div class="u-sub">'+s.chars.length+'个生字</div></button>';
+    });
+  }
   el.innerHTML+='<button class="unit-btn" onclick="startPinyinAll()" style="border-color:rgba(251,191,36,0.3);"><div class="u-title" style="color:var(--pri);">🔀 全部随机练习</div><div class="u-sub">所有课文生字随机出题</div></button>';
 }
 
@@ -420,6 +451,109 @@ function checkRiji(){
   document.getElementById('rijiFeedback').innerHTML='<div style="text-align:center;font-size:13px;margin-top:8px;">✅ '+correct+' ❌ '+wrong+'</div>';
 }
 
+// ===== 导入听写 =====
+function handleImport(input){
+  if(!input.files||!input.files[0])return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    document.getElementById('importPreview').src=e.target.result;
+    document.getElementById('importPreview').style.display='block';
+    document.getElementById('importAnalyzing').style.display='block';
+    document.getElementById('importResult').style.display='none';
+    recognizeChars(e.target.result);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function recognizeChars(base64){
+  var body={model:DOUBAO_MODEL,messages:[{role:'system',content:'你是小学语文听写助手。用户会发送课本生字表、词语表或听写内容的照片。请识别出所有生字/词语，并返回JSON数组格式。每个元素包含pinyin（带声调的拼音）和char（汉字）。只返回JSON数组，不要其他内容。示例：[{"pinyin":"zhòu","char":"昼"},{"pinyin":"yún","char":"耘"}]'},{role:'user',content:[
+    {type:'text',text:'请识别这张图片中的所有生字词，返回JSON数组格式，每个元素包含pinyin和char字段。'},
+    {type:'image_url',image_url:{url:base64}}
+  ]}],max_tokens:2000};
+  fetch(DOUBAO_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+DOUBAO_KEY},body:JSON.stringify(body)})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    document.getElementById('importAnalyzing').style.display='none';
+    if(data.choices&&data.choices[0]){
+      var text=data.choices[0].message.content.trim();
+      var match=text.match(/\[[\s\S]*\]/);
+      if(match){
+        try{
+          var chars=JSON.parse(match[0]);
+          if(chars.length>0){showImportPreview(chars);return;}
+        }catch(e){}
+      }
+      document.getElementById('importResult').style.display='block';
+      document.getElementById('importResult').innerHTML='<div class="card"><div style="font-size:12px;color:var(--red);">未能识别出生字词，请重新拍照，确保图片清晰</div></div>';
+    }else{
+      document.getElementById('importResult').style.display='block';
+      document.getElementById('importResult').innerHTML='<div style="color:var(--red);font-size:11px;">识别失败：'+((data.error&&data.error.message)||'未知错误')+'</div>';
+    }
+  }).catch(function(err){
+    document.getElementById('importAnalyzing').style.display='none';
+    document.getElementById('importResult').style.display='block';
+    document.getElementById('importResult').innerHTML='<div style="color:var(--red);font-size:11px;">网络错误，请检查网络后重试</div>';
+  });
+}
+
+function showImportPreview(chars){
+  document.getElementById('importResult').style.display='block';
+  var h='<div class="card"><div class="card-title">✅ 识别到 '+chars.length+' 个生字词</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">';
+  chars.forEach(function(c){
+    h+='<span style="padding:4px 8px;border:1px solid var(--border);border-radius:4px;font-size:11px;"><ruby>'+c.char+'<rp>(</rp><rt style="font-size:9px;">'+c.pinyin+'</rt><rp>)</rp></ruby></span>';
+  });
+  h+='</div>';
+  h+='<div style="margin-bottom:10px;"><input id="importName" placeholder="给这组词取个名字（如：第3课听写）" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:11px;font-family:inherit;background:var(--card);color:var(--text);outline:none;"></div>';
+  h+='<div style="text-align:center;"><button class="btn btn-green" onclick="saveImport()">✅ 保存并生成练习</button></div></div>';
+  document.getElementById('importResult').innerHTML=h;
+  window._importChars=chars;
+}
+
+function saveImport(){
+  if(!window._importChars||window._importChars.length===0)return;
+  var name=document.getElementById('importName').value.trim()||('导入 '+new Date().toLocaleDateString());
+  var set={id:Date.now(),name:name,chars:window._importChars,ts:Date.now()};
+  appData.customSets.push(set);
+  saveData();
+  window._importChars=null;
+  document.getElementById('importResult').style.display='none';
+  document.getElementById('importPreview').style.display='none';
+  document.getElementById('importCamera').value='';
+  renderImportList();
+  alert('已保存"'+name+'"，可以在"看拼音写汉字"里练习了！');
+}
+
+function renderImportList(){
+  var el=document.getElementById('importList');
+  if(!appData.customSets||appData.customSets.length===0){
+    el.innerHTML='<div style="font-size:11px;color:var(--text2);text-align:center;">还没有导入内容</div>';return;
+  }
+  var h='';
+  appData.customSets.forEach(function(s,i){
+    h+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">';
+    h+='<div><div style="font-size:12px;font-weight:600;">'+s.name+'</div><div style="font-size:10px;color:var(--text2);">'+s.chars.length+'个字 · '+new Date(s.ts).toLocaleDateString()+'</div></div>';
+    h+='<div style="display:flex;gap:6px;"><button class="btn btn-green" style="padding:4px 10px;font-size:10px;" onclick="startCustomPinyin('+i+')">练习</button><button class="btn btn-red" style="padding:4px 10px;font-size:10px;" onclick="deleteImport('+i+')">删除</button></div>';
+    h+='</div>';
+  });
+  el.innerHTML=h;
+}
+
+function deleteImport(idx){
+  if(!confirm('确定删除"'+appData.customSets[idx].name+'"？'))return;
+  appData.customSets.splice(idx,1);saveData();renderImportList();
+}
+
+function startCustomPinyin(idx){
+  var set=appData.customSets[idx];if(!set)return;
+  pqData=shuffle(set.chars.slice());pqIdx=0;pqCorrect=0;pqWrong=0;
+  switchPage('pinyin');
+  document.getElementById('pinyinUnitList').style.display='none';
+  document.getElementById('pinyinQuiz').style.display='block';
+  document.getElementById('pinyinResult').style.display='none';
+  showPinyinQ();
+}
+
 // ===== 拍照解题 =====
 function handlePhoto(input){
   if(!input.files||!input.files[0])return;
@@ -463,7 +597,7 @@ function renderWrongList(){
   if(appData.wrong.length===0){el.innerHTML='<div class="card" style="text-align:center;padding:30px;"><div style="font-size:36px;margin-bottom:8px;">🎉</div><div style="font-size:13px;color:var(--green);">没有错题，继续保持！</div></div>';return;}
   var h='';
   appData.wrong.slice().reverse().forEach(function(w,i){
-    var typeLabel={pinyin:'拼音',poem:'古诗',riji:'日积月累'}[w.type]||w.type;
+    var typeLabel={pinyin:'拼音',poem:'古诗',riji:'日积月累',custom:'导入'}[w.type]||w.type;
     h+='<div class="wrong-item"><div style="display:flex;justify-content:space-between;"><span style="font-size:9px;color:var(--pri);border:1px solid rgba(251,191,36,0.2);padding:1px 6px;border-radius:4px;">'+typeLabel+'</span><span onclick="removeWrong('+(appData.wrong.length-1-i)+')" style="font-size:9px;color:var(--text2);cursor:pointer;">已掌握 ✓</span></div><div class="w-q" style="margin-top:4px;">题目：'+w.q+'</div><div class="w-a">正确答案：'+w.correct+'</div><div class="w-my">我的答案：'+w.my+'</div></div>';
   });
   el.innerHTML=h;
