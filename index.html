@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f5f0e8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<title>语文小助手 - 五年级下</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#f5f0e8;--card:#fffdf7;--border:rgba(139,90,43,0.15);--pri:#8b5a2b;--pri2:#a0522d;--red:#c0392b;--green:#27ae60;--blue:#2980b9;--purple:#8e44ad;--text:#3c2415;--text2:rgba(60,36,21,0.5);}
+body{font-family:"STKaiti","KaiTi","楷体","PingFang SC","Microsoft YaHei",serif;background:var(--bg);color:var(--text);overflow-x:hidden;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 0v60M0 30h60' stroke='rgba(139,90,43,0.04)' stroke-width='1'/%3E%3C/svg%3E");}
+.app{max-width:430px;margin:0 auto;min-height:100vh;position:relative;padding-top:env(safe-area-inset-top);}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(245,240,232,0.95);backdrop-filter:blur(20px);border-top:2px solid rgba(139,90,43,0.2);display:flex;z-index:100;padding:6px 0 env(safe-area-inset-bottom,8px);}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:7px 0;cursor:pointer;position:relative;}
+.nav-item .icon{font-size:18px;margin-bottom:1px;}.nav-item .label{font-size:8px;color:var(--text2);}
+.nav-item.active .icon{filter:drop-shadow(0 0 6px var(--pri));}.nav-item.active .label{color:var(--pri);}
+.nav-item.active::before{content:'';position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--pri);border-radius:0 0 2px 2px;}
+.page{display:none;padding:14px 14px 85px;animation:fadeIn .3s ease;}.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.top-bar{padding:10px 0 14px;display:flex;justify-content:space-between;align-items:center;}
+.top-bar h2{font-size:16px;font-weight:700;color:var(--pri);}
+.top-bar .sub{font-size:10px;color:var(--text2);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(139,90,43,0.06);}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(139,90,43,0.3),transparent);}
+.card-title{font-size:12px;font-weight:600;color:var(--pri);margin-bottom:10px;}
+.btn{padding:10px 20px;border-radius:6px;border:1px solid rgba(139,90,43,0.3);background:rgba(139,90,43,0.06);color:var(--pri);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit;}
+.btn:active{transform:scale(0.96);background:rgba(139,90,43,0.12);}
+.btn-green{border-color:rgba(39,174,96,0.3);background:rgba(39,174,96,0.06);color:var(--green);}
+.btn-red{border-color:rgba(192,57,43,0.3);background:rgba(192,57,43,0.06);color:var(--red);}
+.unit-btn{display:block;width:100%;padding:12px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;text-align:left;cursor:pointer;margin-bottom:6px;transition:all .2s;font-family:inherit;}
+.unit-btn:active{background:rgba(139,90,43,0.04);}
+.unit-btn .u-title{font-weight:600;margin-bottom:2px;}.unit-btn .u-sub{font-size:10px;color:var(--text2);}
+.quiz-area{text-align:center;padding:20px 0;}
+.quiz-pinyin{font-size:28px;color:var(--pri);font-weight:700;margin-bottom:16px;letter-spacing:4px;}
+.quiz-input{width:200px;padding:12px;border-radius:6px;border:2px solid var(--border);background:rgba(255,253,247,0.8);color:var(--text);font-size:24px;text-align:center;outline:none;letter-spacing:8px;font-family:inherit;}
+.quiz-input:focus{border-color:var(--pri);}
+.quiz-feedback{margin-top:12px;font-size:14px;font-weight:600;min-height:24px;}
+.quiz-progress{display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-bottom:8px;}
+.progress-bar{height:5px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;margin:6px 0;}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s ease;background:linear-gradient(90deg,var(--pri),var(--pri2));}
+.poem-line{font-size:16px;line-height:2.2;color:var(--text);letter-spacing:2px;}
+.poem-blank{display:inline-block;min-width:32px;border-bottom:2px solid var(--pri);margin:0 2px;text-align:center;color:var(--pri);font-weight:700;}
+.poem-input{width:40px;padding:2px;border:none;border-bottom:2px solid var(--pri);background:transparent;color:var(--pri);font-size:16px;text-align:center;outline:none;letter-spacing:2px;font-family:inherit;}
+.score-big{font-size:48px;font-weight:800;color:var(--pri);text-align:center;margin:20px 0;}
+.wrong-item{background:var(--card);border:1px solid rgba(192,57,43,0.15);border-radius:6px;padding:10px;margin-bottom:8px;}
+.wrong-item .w-q{font-size:12px;color:var(--text);margin-bottom:4px;}
+.wrong-item .w-a{font-size:11px;color:var(--green);}
+.wrong-item .w-my{font-size:11px;color:var(--red);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- 首页 -->
+<div class="page active" id="page-home">
+<div class="top-bar"><h2>📚 语文小助手</h2><div class="sub">五年级下册 · 部编版</div></div>
+<div class="card">
+<div class="card-title">📊 学习进度</div>
+<div style="display:flex;justify-content:space-around;text-align:center;">
+<div><div id="statTotal" style="font-size:24px;font-weight:700;color:var(--pri);">0</div><div style="font-size:9px;color:var(--text2);">总练习</div></div>
+<div><div id="statCorrect" style="font-size:24px;font-weight:700;color:var(--green);">0</div><div style="font-size:9px;color:var(--text2);">正确</div></div>
+<div><div id="statWrong" style="font-size:24px;font-weight:700;color:var(--red);">0</div><div style="font-size:9px;color:var(--text2);">错题</div></div>
+<div><div id="statRate" style="font-size:24px;font-weight:700;color:var(--blue);">0%</div><div style="font-size:9px;color:var(--text2);">正确率</div></div>
+</div>
+</div>
+<div class="card">
+<div class="card-title">🎯 快速开始</div>
+<button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('pinyin')">✏️ 看拼音写汉字</button>
+<button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('poem')">📜 古诗词默写</button>
+<button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('riji')">📖 日积月累</button>
+<button class="btn" style="width:100%;margin-bottom:8px;" onclick="switchPage('photo')">📷 拍照解题</button>
+<button class="btn btn-red" style="width:100%;" onclick="switchPage('wrong')">❌ 错题本 (<span id="wrongCount">0</span>)</button>
+</div>
+</div>
+
+<!-- 看拼音写汉字 -->
+<div class="page" id="page-pinyin">
+<div class="top-bar"><h2>✏️ 看拼音写汉字</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div id="pinyinUnitList"></div>
+<div id="pinyinQuiz" style="display:none;">
+<div class="card">
+<div class="quiz-progress"><span id="pqProgress">1/10</span><span id="pqScore">✅0 ❌0</span></div>
+<div class="progress-bar"><div class="progress-fill" id="pqBar" style="width:0%;"></div></div>
+<div class="quiz-area">
+<div class="quiz-pinyin" id="pqPinyin"></div>
+<input class="quiz-input" id="pqInput" maxlength="4" autocomplete="off" onkeydown="if(event.key==='Enter')checkPinyin()">
+<div class="quiz-feedback" id="pqFeedback"></div>
+</div>
+<div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
+<button class="btn" onclick="checkPinyin()">确认</button>
+<button class="btn" onclick="skipPinyin()" style="border-color:rgba(255,255,255,0.1);color:var(--text2);">跳过</button>
+</div>
+</div>
+</div>
+<div id="pinyinResult" style="display:none;"></div>
+</div>
+
+<!-- 古诗词默写 -->
+<div class="page" id="page-poem">
+<div class="top-bar"><h2>📜 古诗词默写</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div id="poemList"></div>
+<div id="poemQuiz" style="display:none;"></div>
+</div>
+
+<!-- 日积月累 -->
+<div class="page" id="page-riji">
+<div class="top-bar"><h2>📖 日积月累</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div id="rijiList"></div>
+<div id="rijiQuiz" style="display:none;"></div>
+</div>
+
+<!-- 拍照解题 -->
+<div class="page" id="page-photo">
+<div class="top-bar"><h2>📷 拍照解题</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div class="card" style="text-align:center;">
+<input type="file" id="photoCamera" accept="image/*" style="display:none;" onchange="handlePhoto(this)">
+<div onclick="document.getElementById('photoCamera').click()" style="border:2px dashed rgba(251,191,36,0.3);border-radius:14px;padding:24px;cursor:pointer;">
+<div style="font-size:36px;margin-bottom:6px;">📷</div>
+<div style="font-size:12px;color:var(--pri);">拍摄作业或试卷</div>
+<div style="font-size:10px;color:var(--text2);margin-top:4px;">AI自动识别题目并解析</div>
+</div>
+<img id="photoPreview" style="display:none;max-width:100%;border-radius:10px;margin-top:10px;">
+<div id="photoAnalyzing" style="display:none;padding:16px;color:var(--pri);font-size:12px;"><div style="font-size:24px;">🔍</div>AI正在解析...</div>
+<div id="photoResult" style="display:none;text-align:left;margin-top:10px;"></div>
+</div>
+</div>
+
+<!-- 错题本 -->
+<div class="page" id="page-wrong">
+<div class="top-bar"><h2>❌ 错题本</h2><div class="sub" onclick="switchPage('home')" style="cursor:pointer;">← 返回</div></div>
+<div id="wrongList"></div>
+<div style="text-align:center;margin-top:10px;">
+<button class="btn btn-red" onclick="clearWrong()">清空错题本</button>
+</div>
+</div>
+
+<!-- 底部导航 -->
+<div class="nav">
+<div class="nav-item active" onclick="switchPage('home')"><div class="icon">🏠</div><div class="label">首页</div></div>
+<div class="nav-item" onclick="switchPage('pinyin')"><div class="icon">✏️</div><div class="label">拼音</div></div>
+<div class="nav-item" onclick="switchPage('poem')"><div class="icon">📜</div><div class="label">古诗</div></div>
+<div class="nav-item" onclick="switchPage('photo')"><div class="icon">📷</div><div class="label">拍照</div></div>
+<div class="nav-item" onclick="switchPage('wrong')"><div class="icon">❌</div><div class="label">错题</div></div>
+</div>
+</div>
+
+<script>
+// ===== 数据 =====
+var LESSONS = [
+  {id:1,unit:1,title:'第1课 古诗三首',chars:[
+    {pinyin:'zhòu',char:'昼'},{pinyin:'yún',char:'耘'},{pinyin:'sāng',char:'桑'},{pinyin:'xiǎo',char:'晓'}
+  ]},
+  {id:2,unit:1,title:'第2课 祖父的园子',chars:[
+    {pinyin:'hú',char:'蝴'},{pinyin:'zhà',char:'蚱'},{pinyin:'wēng',char:'嗡'},{pinyin:'yīng',char:'樱'},{pinyin:'yú',char:'榆'},{pinyin:'bá',char:'拔'},{pinyin:'xiā',char:'瞎'},{pinyin:'chǎn',char:'铲'},{pinyin:'chú',char:'锄'},{pinyin:'gē',char:'割'},{pinyin:'wěi',char:'尾'},{pinyin:'chéng',char:'承'},{pinyin:'shuān',char:'拴'},{pinyin:'piáo',char:'瓢'},{pinyin:'guàng',char:'逛'}
+  ]},
+  {id:5,unit:2,title:'第5课 草船借箭',chars:[
+    {pinyin:'dù',char:'妒'},{pinyin:'jì',char:'忌'},{pinyin:'cáo',char:'曹'},{pinyin:'dū',char:'督'},{pinyin:'wěi',char:'委'},{pinyin:'lǔ',char:'鲁'},{pinyin:'zhē',char:'遮'},{pinyin:'yí',char:'疑'},{pinyin:'huò',char:'惑'},{pinyin:'zhài',char:'寨'},{pinyin:'léi',char:'擂'},{pinyin:'nà',char:'呐'},{pinyin:'chā',char:'插'}
+  ]},
+  {id:6,unit:2,title:'第6课 景阳冈',chars:[
+    {pinyin:'gāng',char:'冈'},{pinyin:'jī',char:'饥'},{pinyin:'dié',char:'碟'},{pinyin:'jīn',char:'斤'},{pinyin:'ǎn',char:'俺'},{pinyin:'bǎng',char:'榜'},{pinyin:'zhàng',char:'杖'},{pinyin:'shēn',char:'申'},{pinyin:'jiān',char:'兼'},{pinyin:'wù',char:'勿'},{pinyin:'tuō',char:'拖'},{pinyin:'xī',char:'悉'},{pinyin:'zhuì',char:'坠'},{pinyin:'táng',char:'膛'},{pinyin:'jié',char:'截'}
+  ]},
+  {id:9,unit:4,title:'第9课 古诗三首',chars:[
+    {pinyin:'lí',char:'篱'},{pinyin:'rèn',char:'仞'},{pinyin:'yuè',char:'岳'},{pinyin:'mó',char:'摩'},{pinyin:'yí',char:'遗'},{pinyin:'tì',char:'涕'},{pinyin:'wū',char:'巫'}
+  ]},
+  {id:10,unit:4,title:'第10课 青山处处埋忠骨',chars:[
+    {pinyin:'péng',char:'彭'},{pinyin:'nǐ',char:'拟'},{pinyin:'móu',char:'谋'},{pinyin:'ruì',char:'瑞'},{pinyin:'sǔn',char:'损'},{pinyin:'duàn',char:'锻'},{pinyin:'liàn',char:'炼'},{pinyin:'juàn',char:'眷'},{pinyin:'fù',char:'赴'},{pinyin:'gǎo',char:'搞'},{pinyin:'shū',char:'殊'},{pinyin:'zūn',char:'尊'},{pinyin:'qiān',char:'签'},{pinyin:'gé',char:'革'}
+  ]},
+  {id:11,unit:4,title:'第11课 军神',chars:[
+    {pinyin:'qìng',char:'庆'},{pinyin:'zhěn',char:'诊'},{pinyin:'wò',char:'沃'},{pinyin:'líng',char:'龄'},{pinyin:'fěi',char:'匪'},{pinyin:'bēng',char:'绷'},{pinyin:'shěn',char:'审'},{pinyin:'jì',char:'剂'},{pinyin:'shī',char:'施'},{pinyin:'kēng',char:'吭'},{pinyin:'zhǎn',char:'崭'},{pinyin:'zhōng',char:'衷'},{pinyin:'cí',char:'慈'},{pinyin:'xiáng',char:'祥'}
+  ]},
+  {id:13,unit:5,title:'第13课 人物描写一组',chars:[
+    {pinyin:'jiāo',char:'跤'},{pinyin:'lǒu',char:'搂'},{pinyin:'zhàng',char:'仗'},{pinyin:'biān',char:'鞭'},{pinyin:'qī',char:'欺'},{pinyin:'náo',char:'挠'},{pinyin:'bān',char:'扳'},{pinyin:'wàn',char:'腕'},{pinyin:'tì',char:'剃'},{pinyin:'sāi',char:'腮'},{pinyin:'bā',char:'疤'},{pinyin:'jiān',char:'监'},{pinyin:'zhí',char:'侄'},{pinyin:'hóu',char:'喉'},{pinyin:'lóng',char:'咙'}
+  ]},
+  {id:14,unit:5,title:'第14课 刷子李',chars:[
+    {pinyin:'jiāng',char:'浆'},{pinyin:'fù',char:'傅'},{pinyin:'fú',char:'袱'},{pinyin:'zhàng',char:'障'},{pinyin:'zhī',char:'芝'},{pinyin:'shèng',char:'圣'},{pinyin:'fàn',char:'犯'},{pinyin:'xiàn',char:'馅'},{pinyin:'hōng',char:'轰'},{pinyin:'kān',char:'堪'},{pinyin:'zhà',char:'诈'},{pinyin:'shǎ',char:'傻'},{pinyin:'niē',char:'捏'},{pinyin:'zhēng',char:'怔'}
+  ]},
+  {id:15,unit:6,title:'第15课 自相矛盾',chars:[
+    {pinyin:'máo',char:'矛'},{pinyin:'dùn',char:'盾'},{pinyin:'yù',char:'誉'},{pinyin:'wú',char:'吾'}
+  ]},
+  {id:16,unit:6,title:'第16课 田忌赛马',chars:[
+    {pinyin:'yíng',char:'嬴'},{pinyin:'quán',char:'拳'},{pinyin:'cā',char:'擦'},{pinyin:'cè',char:'策'},{pinyin:'jiàn',char:'荐'}
+  ]},
+  {id:17,unit:7,title:'第17课 威尼斯的小艇',chars:[
+    {pinyin:'sōu',char:'艘'},{pinyin:'háng',char:'航'},{pinyin:'sì',char:'肆'},{pinyin:'mào',char:'帽'},{pinyin:'wéi',char:'桅'},{pinyin:'sī',char:'撕'},{pinyin:'dòu',char:'逗'},{pinyin:'hǔ',char:'唬'},{pinyin:'gōu',char:'钩'},{pinyin:'niǔ',char:'扭'},{pinyin:'liě',char:'咧'},{pinyin:'cāng',char:'舱'},{pinyin:'ōu',char:'鸥'},{pinyin:'miáo',char:'瞄'}
+  ]},
+  {id:18,unit:7,title:'第18课 牧场之国',chars:[
+    {pinyin:'ní',char:'尼'},{pinyin:'sī',char:'斯'},{pinyin:'tǐng',char:'艇'},{pinyin:'zòng',char:'纵'},{pinyin:'shāo',char:'艄'},{pinyin:'qiào',char:'翘'},{pinyin:'diàn',char:'垫'},{pinyin:'mǔ',char:'姆'},{pinyin:'dǎo',char:'祷'},{pinyin:'gù',char:'雇'},{pinyin:'cù',char:'簇'},{pinyin:'huá',char:'哗'},{pinyin:'mǎ',char:'码'}
+  ]},
+  {id:21,unit:8,title:'第21课 杨氏之子',chars:[
+    {pinyin:'liáng',char:'梁'},{pinyin:'cōng',char:'聪'},{pinyin:'yì',char:'诣'},{pinyin:'qín',char:'禽'}
+  ]},
+  {id:22,unit:8,title:'第22课 手指',chars:[
+    {pinyin:'mǔ',char:'拇'},{pinyin:'sāo',char:'搔'},{pinyin:'yǎng',char:'痒'},{pinyin:'huì',char:'秽'},{pinyin:'zhá',char:'轧'},{pinyin:'nǐng',char:'拧'},{pinyin:'luó',char:'螺'},{pinyin:'niǔ',char:'纽'},{pinyin:'kòu',char:'扣'},{pinyin:'mào',char:'貌'},{pinyin:'cāng',char:'仓'},{pinyin:'miǎo',char:'渺'},{pinyin:'xiǎng',char:'享'},{pinyin:'yōng',char:'庸'},{pinyin:'zēng',char:'憎'}
+  ]}
+];
+
+var POEMS = [
+  {title:'四时田园杂兴(其三十一)',author:'范成大',lines:['昼出耘田夜绩麻','村庄儿女各当家','童孙未解供耕织','也傍桑阴学种瓜']},
+  {title:'稚子弄冰',author:'杨万里',lines:['稒子金盆脱晓冰','彩丝穿取当银钲','敲成玉磬穿林响','忽作玻璃碎地声']},
+  {title:'村晚',author:'雷震',lines:['草满池塘水满陂','山衔落日浸寒漪','牧童归去横牛背','短笛无腔信口吹']},
+  {title:'从军行',author:'王昌龄',lines:['青海长云暗雪山','孤城遥望玉门关','黄沙百战穿金甲','不破楼兰终不还']},
+  {title:'送元二使安西',author:'王维',lines:['渭城朝雨浥轻尘','客舍青青柳色新','劝君更尽一杯酒','西出阳关无故人']},
+  {title:'秋夜将晓出篱门迎凉有感',author:'陆游',lines:['三万里河东入海','五千仞岳上摩天','遗民泪尽胡尘里','南望王师又一年']}
+];
+
+var RIJI = [
+  {unit:1,title:'第一单元',content:'游子吟',author:'孟郊',lines:['慈母手中线','游子身上衣','临行密密缝','意恐迟迟归','谁言寸草心','报得三春晖']},
+  {unit:2,title:'第二单元',content:'鸟鸣涧',author:'王维',lines:['人闲桂花落','夜静春山空','月出惊山鸟','时鸣春涧中']},
+  {unit:4,title:'第四单元',content:'凉州词',author:'王之涣',lines:['黄河远上白云间','一片孤城万仞山','羌笛何须怨杨柳','春风不度玉门关']},
+  {unit:7,title:'第七单元',content:'乡村四月',author:'翁卷',lines:['绿遍山原白满川','子规声里雨如烟','乡村四月闲人少','才了蚕桑又插田']}
+];
+
+var DOUBAO_KEY='242f320e-9016-4b65-b275-7818c3241088';
+var DOUBAO_MODEL='ep-20260413163437-bhwlt';
+var DOUBAO_URL='https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+
+var appData={};
+function saveData(){localStorage.setItem('study_data',JSON.stringify(appData));}
+function loadData(){try{return JSON.parse(localStorage.getItem('study_data'))||{};}catch(e){return {};}}
+
+// ===== 初始化 =====
+appData=loadData();
+if(!appData.wrong)appData.wrong=[];
+if(!appData.stats)appData.stats={total:0,correct:0};
+renderStats();renderWrongCount();initPinyinList();initPoemList();initRijiList();
+
+// ===== 页面切换 =====
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  var page=document.getElementById('page-'+name);if(page)page.classList.add('active');
+  var navs=document.querySelectorAll('.nav-item'),map={home:0,pinyin:1,poem:2,photo:3,wrong:4};
+  if(map[name]!==undefined&&navs[map[name]])navs[map[name]].classList.add('active');
+  window.scrollTo(0,0);
+  if(name==='wrong')renderWrongList();
+  renderStats();renderWrongCount();
+}
+
+function renderStats(){
+  document.getElementById('statTotal').textContent=appData.stats.total;
+  document.getElementById('statCorrect').textContent=appData.stats.correct;
+  document.getElementById('statWrong').textContent=appData.wrong.length;
+  var rate=appData.stats.total>0?Math.round(appData.stats.correct/appData.stats.total*100):0;
+  document.getElementById('statRate').textContent=rate+'%';
+}
+function renderWrongCount(){document.getElementById('wrongCount').textContent=appData.wrong.length;}
+
+// ===== 看拼音写汉字 =====
+var pqData=[],pqIdx=0,pqCorrect=0,pqWrong=0;
+
+function initPinyinList(){
+  var el=document.getElementById('pinyinUnitList');el.innerHTML='';
+  LESSONS.forEach(function(l){
+    el.innerHTML+='<button class="unit-btn" onclick="startPinyin('+l.id+')"><div class="u-title">'+l.title+'</div><div class="u-sub">'+l.chars.length+'个生字</div></button>';
+  });
+  el.innerHTML+='<button class="unit-btn" onclick="startPinyinAll()" style="border-color:rgba(251,191,36,0.3);"><div class="u-title" style="color:var(--pri);">🔀 全部随机练习</div><div class="u-sub">所有课文生字随机出题</div></button>';
+}
+
+function startPinyin(lessonId){
+  var lesson=LESSONS.find(function(l){return l.id===lessonId;});
+  if(!lesson)return;
+  pqData=shuffle(lesson.chars.slice());pqIdx=0;pqCorrect=0;pqWrong=0;
+  document.getElementById('pinyinUnitList').style.display='none';
+  document.getElementById('pinyinQuiz').style.display='block';
+  document.getElementById('pinyinResult').style.display='none';
+  showPinyinQ();
+}
+
+function startPinyinAll(){
+  var all=[];LESSONS.forEach(function(l){all=all.concat(l.chars);});
+  pqData=shuffle(all).slice(0,20);pqIdx=0;pqCorrect=0;pqWrong=0;
+  document.getElementById('pinyinUnitList').style.display='none';
+  document.getElementById('pinyinQuiz').style.display='block';
+  document.getElementById('pinyinResult').style.display='none';
+  showPinyinQ();
+}
+
+function showPinyinQ(){
+  if(pqIdx>=pqData.length){showPinyinResult();return;}
+  document.getElementById('pqPinyin').textContent=pqData[pqIdx].pinyin;
+  document.getElementById('pqInput').value='';
+  document.getElementById('pqFeedback').textContent='';
+  document.getElementById('pqProgress').textContent=(pqIdx+1)+'/'+pqData.length;
+  document.getElementById('pqScore').textContent='✅'+pqCorrect+' ❌'+pqWrong;
+  document.getElementById('pqBar').style.width=(pqIdx/pqData.length*100)+'%';
+  document.getElementById('pqInput').focus();
+}
+
+function checkPinyin(){
+  var input=document.getElementById('pqInput').value.trim();
+  if(!input)return;
+  var correct=pqData[pqIdx].char;
+  appData.stats.total++;
+  if(input===correct){
+    pqCorrect++;appData.stats.correct++;
+    document.getElementById('pqFeedback').innerHTML='<span style="color:var(--green);">✅ 正确！</span>';
+  }else{
+    pqWrong++;
+    document.getElementById('pqFeedback').innerHTML='<span style="color:var(--red);">❌ 错误！正确答案：<b>'+correct+'</b></span>';
+    appData.wrong.push({type:'pinyin',q:pqData[pqIdx].pinyin,correct:correct,my:input,ts:Date.now()});
+  }
+  saveData();
+  setTimeout(function(){pqIdx++;showPinyinQ();},1200);
+}
+
+function skipPinyin(){pqIdx++;showPinyinQ();}
+
+function showPinyinResult(){
+  document.getElementById('pinyinQuiz').style.display='none';
+  var rate=pqData.length>0?Math.round(pqCorrect/pqData.length*100):0;
+  document.getElementById('pinyinResult').style.display='block';
+  document.getElementById('pinyinResult').innerHTML='<div class="card" style="text-align:center;"><div class="card-title">🎉 练习完成</div><div class="score-big">'+rate+'%</div><div style="font-size:12px;color:var(--text2);">✅ 正确 '+pqCorrect+' · ❌ 错误 '+pqWrong+' · 共 '+pqData.length+' 题</div><div style="margin-top:16px;display:flex;gap:8px;justify-content:center;"><button class="btn" onclick="document.getElementById(\'pinyinUnitList\').style.display=\'block\';document.getElementById(\'pinyinResult\').style.display=\'none\';">再练一组</button><button class="btn btn-red" onclick="switchPage(\'wrong\')">查看错题</button></div></div>';
+}
+
+// ===== 古诗词默写 =====
+function initPoemList(){
+  var el=document.getElementById('poemList');el.innerHTML='';
+  POEMS.forEach(function(p,i){
+    el.innerHTML+='<button class="unit-btn" onclick="startPoem('+i+')"><div class="u-title">'+p.title+'</div><div class="u-sub">'+p.author+' · '+p.lines.length+'句</div></button>';
+  });
+}
+
+function startPoem(idx){
+  var poem=POEMS[idx];
+  document.getElementById('poemList').style.display='none';
+  var quiz=document.getElementById('poemQuiz');quiz.style.display='block';
+  // 随机隐藏每句中的1-2个字
+  var h='<div class="card"><div class="card-title">'+poem.title+' — '+poem.author+'</div>';
+  var blanks=[];
+  poem.lines.forEach(function(line,li){
+    h+='<div class="poem-line">';
+    var chars=line.split('');
+    // 每句隐藏1-2个字
+    var hideCount=Math.min(2,Math.max(1,Math.floor(chars.length/3)));
+    var hideIdx=[];
+    while(hideIdx.length<hideCount){var r=Math.floor(Math.random()*chars.length);if(hideIdx.indexOf(r)===-1)hideIdx.push(r);}
+    chars.forEach(function(c,ci){
+      if(hideIdx.indexOf(ci)!==-1){
+        blanks.push({line:li,idx:ci,char:c});
+        h+='<input class="poem-input" data-bid="'+blanks.length+'" maxlength="1" style="width:28px;">';
+      }else{h+=c;}
+    });
+    h+='</div>';
+  });
+  h+='<div style="text-align:center;margin-top:16px;"><button class="btn" onclick="checkPoem()">提交</button> <button class="btn" style="border-color:rgba(255,255,255,0.1);color:var(--text2);" onclick="document.getElementById(\'poemList\').style.display=\'block\';document.getElementById(\'poemQuiz\').style.display=\'none\';">返回</button></div>';
+  h+='<div id="poemFeedback" style="margin-top:10px;"></div></div>';
+  quiz.innerHTML=h;
+  quiz.dataset.blanks=JSON.stringify(blanks);
+  quiz.dataset.title=poem.title;
+}
+
+function checkPoem(){
+  var quiz=document.getElementById('poemQuiz');
+  var blanks=JSON.parse(quiz.dataset.blanks);
+  var correct=0,wrong=0;
+  blanks.forEach(function(b,i){
+    var input=quiz.querySelector('[data-bid="'+(i+1)+'"]');
+    var val=input?input.value.trim():'';
+    appData.stats.total++;
+    if(val===b.char){correct++;appData.stats.correct++;input.style.color='var(--green)';input.style.borderColor='var(--green)';}
+    else{wrong++;input.style.color='var(--red)';input.style.borderColor='var(--red)';input.value=b.char;
+      appData.wrong.push({type:'poem',q:quiz.dataset.title+' 第'+(b.line+1)+'句第'+(b.idx+1)+'字',correct:b.char,my:val||'(空)',ts:Date.now()});
+    }
+  });
+  saveData();renderWrongCount();
+  document.getElementById('poemFeedback').innerHTML='<div style="text-align:center;font-size:13px;margin-top:8px;">✅ '+correct+' ❌ '+wrong+'</div>';
+}
+
+// ===== 日积月累 =====
+function initRijiList(){
+  var el=document.getElementById('rijiList');el.innerHTML='';
+  RIJI.forEach(function(r,i){
+    el.innerHTML+='<button class="unit-btn" onclick="startRiji('+i+')"><div class="u-title">'+r.title+' · '+r.content+'</div><div class="u-sub">'+r.author+' · '+r.lines.length+'句</div></button>';
+  });
+}
+
+function startRiji(idx){
+  var riji=RIJI[idx];
+  document.getElementById('rijiList').style.display='none';
+  var quiz=document.getElementById('rijiQuiz');quiz.style.display='block';
+  var h='<div class="card"><div class="card-title">'+riji.content+' — '+riji.author+'</div>';
+  var blanks=[];
+  riji.lines.forEach(function(line,li){
+    h+='<div class="poem-line">';
+    var chars=line.split('');
+    var hideCount=Math.min(2,Math.max(1,Math.floor(chars.length/3)));
+    var hideIdx=[];
+    while(hideIdx.length<hideCount){var r=Math.floor(Math.random()*chars.length);if(hideIdx.indexOf(r)===-1)hideIdx.push(r);}
+    chars.forEach(function(c,ci){
+      if(hideIdx.indexOf(ci)!==-1){blanks.push({line:li,idx:ci,char:c});h+='<input class="poem-input" data-rid="'+blanks.length+'" maxlength="1" style="width:28px;">';}
+      else{h+=c;}
+    });
+    h+='</div>';
+  });
+  h+='<div style="text-align:center;margin-top:16px;"><button class="btn" onclick="checkRiji()">提交</button> <button class="btn" style="border-color:rgba(255,255,255,0.1);color:var(--text2);" onclick="document.getElementById(\'rijiList\').style.display=\'block\';document.getElementById(\'rijiQuiz\').style.display=\'none\';">返回</button></div>';
+  h+='<div id="rijiFeedback" style="margin-top:10px;"></div></div>';
+  quiz.innerHTML=h;
+  quiz.dataset.blanks=JSON.stringify(blanks);
+  quiz.dataset.title=riji.content;
+}
+
+function checkRiji(){
+  var quiz=document.getElementById('rijiQuiz');
+  var blanks=JSON.parse(quiz.dataset.blanks);
+  var correct=0,wrong=0;
+  blanks.forEach(function(b,i){
+    var input=quiz.querySelector('[data-rid="'+(i+1)+'"]');
+    var val=input?input.value.trim():'';
+    appData.stats.total++;
+    if(val===b.char){correct++;appData.stats.correct++;input.style.color='var(--green)';input.style.borderColor='var(--green)';}
+    else{wrong++;input.style.color='var(--red)';input.style.borderColor='var(--red)';input.value=b.char;
+      appData.wrong.push({type:'riji',q:quiz.dataset.title+' 第'+(b.line+1)+'句第'+(b.idx+1)+'字',correct:b.char,my:val||'(空)',ts:Date.now()});
+    }
+  });
+  saveData();renderWrongCount();
+  document.getElementById('rijiFeedback').innerHTML='<div style="text-align:center;font-size:13px;margin-top:8px;">✅ '+correct+' ❌ '+wrong+'</div>';
+}
+
+// ===== 拍照解题 =====
+function handlePhoto(input){
+  if(!input.files||!input.files[0])return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    document.getElementById('photoPreview').src=e.target.result;
+    document.getElementById('photoPreview').style.display='block';
+    document.getElementById('photoAnalyzing').style.display='block';
+    document.getElementById('photoResult').style.display='none';
+    analyzePhoto(e.target.result);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function analyzePhoto(base64){
+  var body={model:DOUBAO_MODEL,messages:[{role:'user',content:[
+    {type:'text',text:'You are a primary school Chinese language tutor. Analyze this homework/test photo. Identify each question, provide the correct answer and brief explanation in Chinese. Format your response clearly with question numbers. If you cannot read the image clearly, say so.'},
+    {type:'image_url',image_url:{url:base64}}
+  ]}],max_tokens:2000};
+  fetch(DOUBAO_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+DOUBAO_KEY},body:JSON.stringify(body)})
+  .then(function(r){return r.json();})
+  .then(function(data){
+    document.getElementById('photoAnalyzing').style.display='none';
+    document.getElementById('photoResult').style.display='block';
+    if(data.choices&&data.choices[0]){
+      var text=data.choices[0].message.content;
+      document.getElementById('photoResult').innerHTML='<div class="card"><div class="card-title">📝 AI解析结果</div><div style="font-size:12px;color:var(--text);line-height:2;white-space:pre-wrap;">'+text+'</div><div style="margin-top:10px;text-align:center;"><button class="btn btn-red" style="font-size:10px;padding:6px 12px;" onclick="alert(\'已标记，请以课本答案为准\')">⚠️ 答案有误</button></div></div>';
+    }else{
+      document.getElementById('photoResult').innerHTML='<div style="color:var(--red);font-size:11px;">识别失败：'+((data.error&&data.error.message)||'未知错误')+'</div>';
+    }
+  }).catch(function(err){
+    document.getElementById('photoAnalyzing').style.display='none';
+    document.getElementById('photoResult').style.display='block';
+    document.getElementById('photoResult').innerHTML='<div style="color:var(--red);font-size:11px;">网络错误</div>';
+  });
+}
+
+// ===== 错题本 =====
+function renderWrongList(){
+  var el=document.getElementById('wrongList');
+  if(appData.wrong.length===0){el.innerHTML='<div class="card" style="text-align:center;padding:30px;"><div style="font-size:36px;margin-bottom:8px;">🎉</div><div style="font-size:13px;color:var(--green);">没有错题，继续保持！</div></div>';return;}
+  var h='';
+  appData.wrong.slice().reverse().forEach(function(w,i){
+    var typeLabel={pinyin:'拼音',poem:'古诗',riji:'日积月累'}[w.type]||w.type;
+    h+='<div class="wrong-item"><div style="display:flex;justify-content:space-between;"><span style="font-size:9px;color:var(--pri);border:1px solid rgba(251,191,36,0.2);padding:1px 6px;border-radius:4px;">'+typeLabel+'</span><span onclick="removeWrong('+(appData.wrong.length-1-i)+')" style="font-size:9px;color:var(--text2);cursor:pointer;">已掌握 ✓</span></div><div class="w-q" style="margin-top:4px;">题目：'+w.q+'</div><div class="w-a">正确答案：'+w.correct+'</div><div class="w-my">我的答案：'+w.my+'</div></div>';
+  });
+  el.innerHTML=h;
+}
+
+function removeWrong(idx){appData.wrong.splice(idx,1);saveData();renderWrongList();renderWrongCount();}
+function clearWrong(){if(confirm('确定清空所有错题？')){appData.wrong=[];saveData();renderWrongList();renderWrongCount();}}
+
+// ===== 工具 =====
+function shuffle(arr){for(var i=arr.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t;}return arr;}
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
